@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simul — Product A/B Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #18181f;
+  --surface3: #1f1f28;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0f5;
+  --muted: #6b6b7a;
+  --muted2: #4a4a58;
+  --accent: #7c6af7;
+  --accent2: #9d8fff;
+  --green: #3ecf8e;
+  --red: #f87171;
+  --amber: #fbbf24;
+  --pink: #f472b6;
+  --cyan: #22d3ee;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* LAYOUT */
+.app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.main { display: flex; flex-direction: column; overflow: hidden; }
+
+/* SIDEBAR */
+.logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-mark {
+  width: 32px; height: 32px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  color: #fff;
+  flex-shrink: 0;
+}
+.logo-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; color: var(--text); }
+.logo-sub { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 1px; }
+
+.sidebar-section { padding: 16px 20px 8px; }
+.sidebar-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted2); letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 10px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 2px;
+  transition: all 0.15s;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(124,106,247,0.15); color: var(--accent2); }
+.nav-item .nav-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.version-list { padding: 8px 20px; flex: 1; }
+.version-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 3px;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  position: relative;
+}
+.version-item:hover { background: var(--surface2); }
+.version-item.active { background: var(--surface3); border-color: var(--border2); }
+.version-item .v-color { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.version-item .v-name { font-size: 13px; color: var(--text); flex: 1; font-weight: 500; }
+.version-item .v-sub { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.version-item .v-delete { opacity: 0; font-size: 14px; color: var(--muted2); cursor: pointer; padding: 0 2px; transition: opacity 0.15s; }
+.version-item:hover .v-delete { opacity: 1; }
+
+.add-version-btn {
+  margin: 4px 20px 8px;
+  padding: 8px;
+  border: 1px dashed var(--border2);
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  transition: all 0.15s;
+}
+.add-version-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(124,106,247,0.05); }
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+.run-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+.run-btn:hover { background: #8f7fff; transform: translateY(-1px); }
+.run-btn:active { transform: translateY(0); }
+
+/* MAIN HEADER */
+.main-header {
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+}
+.main-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; }
+.main-sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: 'DM Mono', monospace; }
+.header-actions { display: flex; gap: 8px; }
+.btn-sm {
+  padding: 7px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+.btn-sm.active { background: rgba(124,106,247,0.15); border-color: var(--accent); color: var(--accent2); }
+
+/* TAB CONTENT */
+.tab-content { display: none; flex: 1; overflow-y: auto; padding: 28px 32px; }
+.tab-content.active { display: block; }
+
+/* PANELS */
+.panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.panel-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+.panel-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+.panel-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+
+/* STAT CARDS */
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.stat-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+.stat-value { font-size: 26px; font-weight: 600; font-family: 'Syne', sans-serif; line-height: 1; }
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+.stat-winner { font-size: 10px; font-family: 'DM Mono', monospace; margin-top: 6px; padding: 3px 8px; border-radius: 20px; display: inline-block; }
+
+/* CHARTS */
+.chart-box { position: relative; width: 100%; }
+.chart-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.chart-tab {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--muted);
+  background: transparent;
+  font-family: 'DM Mono', monospace;
+  transition: all 0.15s;
+}
+.chart-tab:hover { border-color: var(--border2); color: var(--text); }
+.chart-tab.active { background: rgba(124,106,247,0.15); border-color: var(--accent); color: var(--accent2); }
+
+/* VERSION EDITOR */
+.editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field-group { margin-bottom: 16px; }
+.field-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-family: 'DM Mono', monospace; display: flex; justify-content: space-between; }
+.field-label span { color: var(--accent2); }
+input[type=range] {
+  width: 100%;
+  -webkit-appearance: none;
+  height: 4px;
+  background: var(--surface3);
+  border-radius: 4px;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+input[type=text], select, textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accent); }
+select option { background: var(--surface2); }
+textarea { resize: vertical; min-height: 70px; font-size: 12px; line-height: 1.5; }
+
+/* LEADERBOARD */
+.lb-table { width: 100%; border-collapse: collapse; }
+.lb-table th { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted2); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 12px 10px 0; text-align: left; }
+.lb-table td { padding: 10px 12px 10px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.lb-table tr:first-child td { border-top: none; }
+.rank-num { font-family: 'DM Mono', monospace; color: var(--muted); width: 24px; }
+.rank-1 { color: var(--amber); }
+.v-pill { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-family: 'DM Mono', monospace; font-weight: 500; }
+.delta-pos { color: var(--green); font-family: 'DM Mono', monospace; font-size: 12px; }
+.delta-neg { color: var(--red); font-family: 'DM Mono', monospace; font-size: 12px; }
+
+/* EVENT LOG */
+.event-log { max-height: 220px; overflow-y: auto; }
+.event-item { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-start; font-size: 12px; }
+.event-item:last-child { border-bottom: none; }
+.event-week { font-family: 'DM Mono', monospace; color: var(--muted2); font-size: 11px; min-width: 32px; margin-top: 1px; }
+.event-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.event-txt { color: var(--muted); line-height: 1.5; }
+
+/* PARAMS PANEL */
+.params-grid-sm { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 20px; }
+.param-chip { background: var(--surface2); border-radius: 8px; padding: 8px 10px; }
+.pc-label { font-size: 9px; color: var(--muted2); font-family: 'DM Mono', monospace; }
+.pc-val { font-size: 12px; font-weight: 500; margin-top: 2px; }
+.pc-val.good { color: var(--green); }
+.pc-val.warn { color: var(--amber); }
+.pc-val.bad { color: var(--red); }
+
+/* SAVED SIMS */
+.saved-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.saved-card:hover { border-color: var(--border2); background: var(--surface2); }
+.saved-card .sc-title { font-size: 14px; font-weight: 500; color: var(--text); }
+.saved-card .sc-sub { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 3px; }
+.saved-card .sc-winner { font-size: 12px; margin-top: 4px; }
+.sc-badge { padding: 3px 10px; border-radius: 20px; font-size: 10px; font-family: 'DM Mono', monospace; }
+
+.empty-state { text-align: center; padding: 60px 20px; color: var(--muted2); }
+.empty-state .es-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.4; }
+.empty-state .es-title { font-size: 15px; color: var(--muted); margin-bottom: 6px; font-family: 'Syne', sans-serif; }
+.empty-state .es-sub { font-size: 12px; line-height: 1.6; }
+
+/* INSIGHTS */
+.insight-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 10px;
+}
+.insight-card .ic-head { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 5px; }
+.insight-card .ic-body { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.insight-card .ic-tag { font-size: 10px; font-family: 'DM Mono', monospace; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-bottom: 8px; }
+
+/* WINNER BANNER */
+.winner-banner {
+  background: linear-gradient(135deg, rgba(124,106,247,0.15), rgba(62,207,142,0.08));
+  border: 1px solid rgba(124,106,247,0.3);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.wb-icon { font-size: 28px; }
+.wb-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+.wb-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.wb-stats { margin-left: auto; display: flex; gap: 20px; text-align: right; }
+.wb-stat-val { font-size: 18px; font-weight: 600; font-family: 'Syne', sans-serif; }
+.wb-stat-label { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 4px; }
+
+/* NOTIFICATION */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-size: 13px;
+  color: var(--text);
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 100;
+  font-family: 'DM Mono', monospace;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+.section-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">S</div>
+    <div>
+      <div class="logo-text">Simul</div>
+      <div class="logo-sub">product a/b simulator</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Navigate</div>
+    <div class="nav-item active" onclick="showTab('results',this)">
+      <div class="nav-dot" style="background:#7c6af7"></div>Results
+    </div>
+    <div class="nav-item" onclick="showTab('configure',this)">
+      <div class="nav-dot" style="background:#3ecf8e"></div>Configure
+    </div>
+    <div class="nav-item" onclick="showTab('insights',this)">
+      <div class="nav-dot" style="background:#22d3ee"></div>Insights
+    </div>
+    <div class="nav-item" onclick="showTab('saved',this)">
+      <div class="nav-dot" style="background:#fbbf24"></div>Saved runs
+    </div>
+  </div>
+
+  <div class="sidebar-section" style="padding-bottom:4px">
+    <div class="sidebar-label">Versions</div>
+  </div>
+  <div class="version-list" id="versionList"></div>
+  <div class="add-version-btn" onclick="addVersion()">+ Add version</div>
+
+  <div style="padding:10px 20px">
+    <div class="sidebar-label">Simulation</div>
+    <div class="field-group" style="margin-bottom:10px">
+      <div class="field-label">Users <span id="usersVal">500</span></div>
+      <input type="range" min="100" max="2000" step="100" value="500" id="usersSlider" oninput="document.getElementById('usersVal').textContent=this.value">
+    </div>
+    <div class="field-group" style="margin-bottom:10px">
+      <div class="field-label">Duration (weeks) <span id="weeksVal">52</span></div>
+      <input type="range" min="12" max="104" step="4" value="52" id="weeksSlider" oninput="document.getElementById('weeksVal').textContent=this.value">
+    </div>
+    <div class="field-group" style="margin-bottom:10px">
+      <div class="field-label">Randomize params <span id="randoVal">On</span></div>
+      <input type="range" min="0" max="1" step="1" value="1" id="randoSlider" oninput="document.getElementById('randoVal').textContent=this.value==='1'||this.value==1?'On':'Off'">
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <button class="run-btn" onclick="runSim()">▶ Run simulation</button>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn-sm" style="flex:1" onclick="saveSim()">Save run</button>
+      <button class="btn-sm" style="flex:1" onclick="rerollParams()">Reroll</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="main-header">
+    <div>
+      <div class="main-title" id="mainTitle">Results</div>
+      <div class="main-sub" id="mainSub">500 users · 52 weeks · last run just now</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-sm" onclick="exportResults()">Export CSV</button>
+      <button class="btn-sm btn-sm" onclick="rerollParams();runSim()">New seed</button>
+    </div>
+  </div>
+
+  <!-- RESULTS TAB -->
+  <div class="tab-content active" id="tab-results">
+
+    <div id="winnerBanner" style="display:none" class="winner-banner">
+      <div class="wb-icon">★</div>
+      <div>
+        <div class="wb-title" id="wbTitle">—</div>
+        <div class="wb-sub" id="wbSub">—</div>
+      </div>
+      <div class="wb-stats">
+        <div><div class="wb-stat-val" id="wbRetention">—</div><div class="wb-stat-label">1yr retention</div></div>
+        <div><div class="wb-stat-val" id="wbGoals">—</div><div class="wb-stat-label">goals done</div></div>
+        <div><div class="wb-stat-val" id="wbRevenue">—</div><div class="wb-stat-label">stake vol.</div></div>
+      </div>
+    </div>
+
+    <div class="stat-row" id="statRow">
+      <div class="stat-card"><div class="stat-label">No simulation yet</div><div class="stat-value" style="font-size:18px;color:var(--muted)">Hit run →</div><div class="stat-sub">Configure versions first</div></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-label">Performance over time</div>
+      <div class="chart-tabs" id="chartTabs">
+        <button class="chart-tab active" onclick="switchChart('retention',this)">retention</button>
+        <button class="chart-tab" onclick="switchChart('comeback',this)">comebacks</button>
+        <button class="chart-tab" onclick="switchChart('goals',this)">completions</button>
+        <button class="chart-tab" onclick="switchChart('viral',this)">viral growth</button>
+        <button class="chart-tab" onclick="switchChart('revenue',this)">stake volume</button>
+        <button class="chart-tab" onclick="switchChart('trust',this)">trust (AI)</button>
+      </div>
+      <div class="chart-box" style="height:280px"><canvas id="mainChart"></canvas></div>
+    </div>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <div class="panel-label">Leaderboard</div>
+        <table class="lb-table" id="lbTable">
+          <tr><th>#</th><th>Version</th><th>1yr ret.</th><th>6mo</th><th>Goals</th><th>Viral</th></tr>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="panel-label">Simulation events</div>
+        <div class="event-log" id="eventLog">
+          <div style="color:var(--muted2);font-size:12px;padding:20px 0;text-align:center;font-family:'DM Mono',monospace">no events yet</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-label" style="margin-bottom:10px">Active parameters this run</div>
+    <div class="params-grid-sm" id="paramsDisplay"></div>
+  </div>
+
+  <!-- CONFIGURE TAB -->
+  <div class="tab-content" id="tab-configure">
+    <div id="configPanel">
+      <div class="empty-state">
+        <div class="es-icon">⚙</div>
+        <div class="es-title">Select a version to configure</div>
+        <div class="es-sub">Click any version in the sidebar<br>to edit its parameters</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS TAB -->
+  <div class="tab-content" id="tab-insights">
+    <div id="insightsPanel">
+      <div class="empty-state">
+        <div class="es-icon">◈</div>
+        <div class="es-title">Run a simulation first</div>
+        <div class="es-sub">Insights will appear here<br>after you run the simulator</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED TAB -->
+  <div class="tab-content" id="tab-saved">
+    <div class="section-title">Saved simulations</div>
+    <div id="savedList">
+      <div class="empty-state">
+        <div class="es-icon">◎</div>
+        <div class="es-title">No saved runs yet</div>
+        <div class="es-sub">After running a simulation,<br>click "Save run" to keep it</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+const PRESETS = {
+  'V1 Cheengu': { color: '#7c6af7', type: 'social', desc: 'Friend invite + rotating leader', params: { baseChurn:0.046, baseComp:0.63, newU:0.05, winRef:0.5, comeback:0.25, sessBase:4.2, sessDec:0.012, peerMult:0.4, stakeMult:0.9 }},
+  'V2 Lobby': { color: '#3ecf8e', type: 'lobby', desc: 'Transparent stakes + open rooms', params: { baseChurn:0.034, baseComp:0.52, newU:0.07, winRef:0.8, comeback:0.40, sessBase:5.5, sessDec:0.008, peerMult:0.2, stakeMult:1.15 }},
+  'V3 AI cold': { color: '#f472b6', type: 'ai_cold', desc: 'AI verification, cold launch', params: { baseChurn:0.030, baseComp:0.55, newU:0.09, winRef:0.9, comeback:0.48, sessBase:5.8, sessDec:0.007, peerMult:0.1, stakeMult:1.0 }},
+  'V4 V2→AI': { color: '#fb923c', type: 'ramp', desc: 'Lobby phase → AI ramp', params: { baseChurn:0.032, baseComp:0.53, newU:0.08, winRef:0.85, comeback:0.44, sessBase:5.6, sessDec:0.007, peerMult:0.2, stakeMult:1.1 }},
+  'V5 Social+AI': { color: '#22d3ee', type: 'social_ai', desc: 'Crew lobbies + earned AI', params: { baseChurn:0.028, baseComp:0.56, newU:0.10, winRef:0.95, comeback:0.50, sessBase:6.0, sessDec:0.006, peerMult:0.35, stakeMult:1.2 }},
+};
+
+let versions = [];
+let activeVersionId = null;
+let simResults = null;
+let globalParams = {};
+let curChart = null;
+let curChartType = 'retention';
+let savedSims = JSON.parse(localStorage.getItem('simul_saved') || '[]');
+let curSeed = Math.floor(Math.random()*9999999);
+
+// ── INIT ────────────────────────────────────────────────────────────────────
+function init() {
+  // Load default versions from presets
+  Object.entries(PRESETS).forEach(([name, cfg], i) => {
+    versions.push({ id: 'v'+Date.now()+i, name, color: cfg.color, type: cfg.type, desc: cfg.desc, params: {...cfg.params}, enabled: true });
+  });
+  renderVersionList();
+  loadSaved();
+  runSim();
+}
+
+// ── RNG ─────────────────────────────────────────────────────────────────────
+function mkRng(s){ let x=s|1; return ()=>{ x=(x*16807)%2147483647; return(x-1)/2147483646; }; }
+function rb(r,a,b){ return a+(b-a)*r(); }
+function rp(r,arr){ return arr[Math.floor(r()*arr.length)]; }
+
+function rollGlobalParams(seed) {
+  const r = mkRng(seed);
+  return {
+    stake: Math.round(rb(r,3,20)),
+    cycle: Math.round(rb(r,3,10)),
+    loss: +rb(r,1.0,3.0).toFixed(2),
+    peer: +rb(r,0.05,0.45).toFixed(2),
+    diff: rp(r,['easy','medium','hard']),
+    invConv: +rb(r,0.10,0.55).toFixed(2),
+    wom: +rb(r,0.01,0.08).toFixed(3),
+    winRef: +rb(r,0.05,0.30).toFixed(2),
+    fee: +rb(r,0.00,0.12).toFixed(2),
+    fill: +rb(r,0.50,0.95).toFixed(2),
+    agQ: +rb(r,0.45,0.97).toFixed(2),
+    fneg: +rb(r,0.02,0.16).toFixed(2),
+    fpos: +rb(r,0.02,0.16).toFixed(2),
+    privacy: +rb(r,0.05,0.28).toFixed(2),
+    trustRec: +rb(r,0.15,0.65).toFixed(2),
+    cliffT: +rb(r,0.25,0.55).toFixed(2),
+    coldStart: +rb(r,0.05,0.22).toFixed(2),
+    dramaRate: +rb(r,0.03,0.18).toFixed(2),
+    crewAdopt: +rb(r,0.25,0.75).toFixed(2),
+    rampSpeed: +rb(r,0.03,0.12).toFixed(3),
+    partial: rp(r,['none','partial','full']),
+  };
+}
+
+// ── SIMULATION ENGINE ────────────────────────────────────────────────────────
+function simVersion(v, p, seed, WEEKS, N) {
+  const r = mkRng(seed);
+  const dmap = {easy:1.18,medium:1.0,hard:0.72};
+  const cmap = {none:1.0,partial:1.12,full:1.22};
+  const sm = p.stake<=5?1.0:p.stake<=10?1.12:p.stake<=15?1.20:1.15;
+  const cb = p.cycle<=5?1.12:p.cycle<=7?1.0:0.88;
+  const lb = Math.min(1.4,1+(p.loss-1)*0.18);
+  const vp = v.params;
+
+  // Type-specific modifiers
+  let trustArr = null, aiAuthArr = null, events = [];
+  let trust = 1.0, aiAuth = 0.0;
+  let dramaTotal = 0;
+  const isTrustType = v.type === 'ai_cold' || v.type === 'ramp' || v.type === 'social_ai';
+  const isRamp = v.type === 'ramp' || v.type === 'social_ai';
+  const hasDrama = v.type === 'social_ai';
+  const privacyApplies = v.type === 'ai_cold' || v.type === 'ramp' || v.type === 'social_ai';
+  if (isTrustType) { trustArr = []; aiAuthArr = []; }
+
+  let phase1End = v.type==='ramp'?16:v.type==='social_ai'?12:WEEKS;
+  let phase2End = v.type==='ramp'?34:v.type==='social_ai'?26:WEEKS;
+  let phase3End = v.type==='social_ai'?40:WEEKS;
+  let shadow = [], privDone = false;
+
+  // Initial trust for ramp types
+  if (isRamp) trust = 0.5;
+  if (v.type === 'ai_cold') trust = 1.0;
+
+  let a = N, dorm = 0;
+  const ret = [100], goals = [], viral = [0], comeback = [], stakes = [0], cumStake = [0];
+  let tg=0, tv=0, ts=0, tr=0;
+
+  const effComp0 = Math.min(0.96, vp.baseComp * dmap[p.diff] * lb * cmap[p.partial] * (1 - (p.fill<0.6?0.1:0)) * p.fill);
+
+  for (let w = 1; w <= WEEKS; w++) {
+    const ph = w<=phase1End?1:w<=phase2End?2:w<=phase3End?3:4;
+
+    // Phase transitions
+    if (isRamp && w===phase1End+1) {
+      trust = Math.min(1.0, trust+0.15);
+      events.push({w,type:'good',txt:'AI enters shadow mode — agent starts calibrating on real user data.'});
+    }
+    if (isRamp && w===phase2End+1) {
+      const cal = shadow.length>0?shadow.reduce((a,b)=>a+b,0)/shadow.length:0.5;
+      aiAuth = Math.min(0.90, cal*0.95);
+      events.push({w,type:'good',txt:`AI granted verification authority at ${Math.round(aiAuth*100)}% confidence after ${shadow.length}wk calibration.`});
+    }
+    if (v.type==='social_ai' && w===phase3End+1) {
+      aiAuth = Math.min(0.98, aiAuth+0.08);
+      events.push({w,type:'good',txt:'Phase 4: AI-generated rooms launching. Compounding viral loop begins.'});
+    }
+    if (ph>=3 && isRamp) aiAuth = Math.min(0.98, aiAuth + p.rampSpeed*(r()*0.3+0.85));
+
+    // Privacy hit
+    if (privacyApplies && !privDone && w===2) {
+      const pd = Math.round(a*p.privacy*0.6);
+      a = Math.max(1, a-pd); privDone = true;
+      if (pd>20) events.push({w,type:'warn',txt:`Privacy exodus: ${pd} users left after seeing data access requirements.`});
+    }
+    // Cold start
+    if (v.type==='ai_cold' && w===1 && p.coldStart>0.15) {
+      const drop = Math.round(a*p.coldStart*0.5);
+      a = Math.max(1,a-drop);
+      events.push({w,type:'warn',txt:`Cold start friction: ${drop} users dropped during AI onboarding.`});
+    }
+
+    // Trust dynamics
+    let fn=0, fp=0;
+    if (isTrustType) {
+      const aiWeight = v.type==='ai_cold'?1.0:ph===1?0:ph===2?0.3:ph===3?0.6:0.8;
+      fn = p.fneg*aiWeight*(1+(r()-0.5)*0.5);
+      fp = p.fpos*aiWeight*(1+(r()-0.5)*0.5);
+      if (isRamp && ph===2) shadow.push(Math.max(0.3,Math.min(1.0,1-fn-fp*0.5)));
+      if (fn>0.10||fp>0.12) trust=Math.max(0.05,trust-((fn>0.14||fp>0.14?0.12:0.06)*Math.max(0.1,aiAuth)));
+      else trust=Math.min(1.0,trust+p.trustRec*0.05*(r()*0.4+0.8)*(ph===1&&isRamp?0.5:1.0));
+    }
+
+    // Trust cliff
+    const cliffThresh = isRamp ? p.cliffT*0.55 : p.cliffT;
+    const cliffHit = isTrustType && trust < cliffThresh && (v.type==='ai_cold' || aiAuth>0.3);
+    let cascade = 0;
+    if (cliffHit) {
+      cascade = Math.round(a*(isRamp?0.05:0.12)*(1+r()*0.08));
+      trust = Math.max(0.05, trust-(isRamp?0.04:0.08));
+      events.push({w,type:'danger',txt:`Trust cliff (${Math.round(trust*100)}%): cascade churn of ${cascade} users.`});
+    }
+    if (isTrustType) { trustArr.push(Math.round(trust*100)); aiAuthArr.push(Math.round(aiAuth*100)); }
+
+    // Drama (social_ai only)
+    let drama = 0;
+    if (hasDrama && ph>=2) {
+      const crewActive = Math.round(a*p.crewAdopt*(ph===2?0.6:0.8));
+      const dr = Math.round(crewActive*p.dramaRate*0.08*(1+(r()-0.5)*0.4));
+      drama = Math.max(0, dr - Math.round(dr*0.5));
+      dramaTotal += drama;
+    }
+
+    // Churn
+    const phMult = isRamp?(ph===1?1.0:ph===2?0.92:ph===3?0.85:0.78):1.0;
+    const socialRed = v.type==='social'||v.type==='social_ai'?p.peer*vp.peerMult:0;
+    const trustPenalty = isTrustType?(1+(1-trust)*0.6*(cliffHit?1.5:1.0)):1.0;
+    const effChurn = Math.max(0.005, vp.baseChurn*phMult*(1-socialRed)*trustPenalty);
+    const cn = Math.round(a*effChurn*(1+(r()-0.5)*0.28)) + cascade + drama;
+    const nd = Math.round(cn*0.55);
+
+    // Comebacks
+    const cbRate = Math.min(0.85, vp.comeback + (isTrustType?trust*0.1:0) - (cliffHit?0.15:0));
+    const rb2 = Math.round(dorm*cbRate*0.16*(1+(r()-0.5)*0.22));
+    dorm = Math.max(0, dorm+nd-rb2-Math.round(dorm*0.038));
+    tr += rb2; comeback.push(rb2);
+
+    // Viral
+    const phViralMult = isRamp?(ph===1?1.5:ph===2?1.8:ph===3?2.2:2.6+aiAuth*0.5):1.0;
+    const trustViralMult = isTrustType?(trust>0.7?1.4:trust>0.5?1.1:trust>cliffThresh?0.7:0.2):1.0;
+    const vv = Math.max(0, Math.round(a*(p.wom*phViralMult*trustViralMult + p.winRef*vp.winRef*0.08 + (v.type==='social'?p.invConv*0.04:0))*(1+(r()-0.5)*0.35)));
+    tv += vv; viral.push(vv);
+
+    a = Math.max(1, a-cn+rb2+vv);
+    ret.push(Math.round(a/N*100));
+
+    // Goals
+    const aiCompBoost = isTrustType&&isRamp?
+      (ph===1?0:ph===2?0.05:ph===3?0.10+aiAuth*0.08:0.14+aiAuth*0.12):
+      (v.type==='ai_cold'?trust*0.15:0);
+    const socialBoost = (v.type==='social'||v.type==='social_ai')?p.peer*p.crewAdopt*0.2:0;
+    const effC = Math.min(0.96, effComp0*(1+aiCompBoost+socialBoost)*(isTrustType?trust:1.0));
+    const g = Math.round(a*effC*(7/p.cycle)*0.5*(r()*0.22+0.89));
+    tg += g; goals.push(g);
+
+    // Stake/revenue
+    const sw = g*p.stake*sm*cb*vp.stakeMult*(1-p.fee)*(r()*0.12+0.94);
+    ts += sw; cumStake.push(Math.round(ts));
+    stakes.push(Math.round(sw));
+  }
+
+  return {
+    id: v.id, name: v.name, color: v.color, type: v.type,
+    ret, goals, viral, comeback, stakes, cumStake,
+    trustArr, aiAuthArr, events, dramaTotal,
+    tg, tv, ts:Math.round(ts), tr,
+    f12:ret[Math.min(WEEKS,52)], f6:ret[Math.min(26,WEEKS)], f3:ret[Math.min(13,WEEKS)],
+    fa:Math.round(N*ret[Math.min(WEEKS,52)]/100),
+    effComp: Math.round(effComp0*100),
+  };
+}
+
+// ── RUN SIM ─────────────────────────────────────────────────────────────────
+function runSim() {
+  const N = parseInt(document.getElementById('usersSlider').value);
+  const WEEKS = parseInt(document.getElementById('weeksSlider').value);
+  const rando = document.getElementById('randoSlider').value == 1;
+  if (rando) globalParams = rollGlobalParams(curSeed);
+  else if (!Object.keys(globalParams).length) globalParams = rollGlobalParams(curSeed);
+
+  const enabled = versions.filter(v => v.enabled);
+  if (!enabled.length) { toast('Add at least one version first'); return; }
+
+  simResults = {
+    versions: enabled.map((v,i) => simVersion(v, globalParams, curSeed+i*777, WEEKS, N)),
+    params: {...globalParams}, N, WEEKS, seed: curSeed,
+    ts: new Date().toLocaleString()
+  };
+
+  renderResults();
+  renderInsights();
+  renderParams();
+  document.getElementById('mainSub').textContent = `${N} users · ${WEEKS} weeks · seed ${curSeed}`;
+  toast('Simulation complete');
+}
+
+// ── RENDER RESULTS ──────────────────────────────────────────────────────────
+function renderResults() {
+  if (!simResults) return;
+  const {versions:vrs, WEEKS, N} = simResults;
+  const sorted = [...vrs].sort((a,b)=>b.f12-a.f12);
+  const winner = sorted[0];
+
+  // Winner banner
+  const wb = document.getElementById('winnerBanner');
+  wb.style.display = 'flex';
+  document.getElementById('wbTitle').textContent = winner.name + ' wins at ' + WEEKS + ' weeks';
+  document.getElementById('wbSub').textContent = winner.type.replace('_',' ') + ' · ' + winner.fa + ' active users remaining';
+  document.getElementById('wbTitle').style.color = winner.color;
+  document.getElementById('wbRetention').textContent = winner.f12 + '%';
+  document.getElementById('wbGoals').textContent = winner.tg.toLocaleString();
+  document.getElementById('wbRevenue').textContent = '$' + winner.ts.toLocaleString();
+
+  // Stat cards
+  const statCategories = [
+    {label:'Best retention', key:'f12', fmt:v=>v+'%', sub: v=>'6mo: '+vrs.find(x=>x.name===v.name)?.f6+'%'},
+    {label:'Most goals', key:'tg', fmt:v=>v.toLocaleString(), sub:v=>'+'+vrs.find(x=>x.name===v.name)?.tr+' returns'},
+    {label:'Stake volume', key:'ts', fmt:v=>'$'+v.toLocaleString(), sub:_=>'cumulative'},
+    {label:'Viral users', key:'tv', fmt:v=>'+'+v, sub:_=>'new via virality'},
+  ];
+  document.getElementById('statRow').innerHTML = statCategories.map(cat => {
+    const best = [...vrs].sort((a,b)=>b[cat.key]-a[cat.key])[0];
+    return `<div class="stat-card">
+      <div class="stat-label">${cat.label}</div>
+      <div class="stat-value" style="color:${best.color}">${cat.fmt(best[cat.key])}</div>
+      <div class="stat-sub">${cat.sub(best)}</div>
+      <div class="stat-winner" style="background:${best.color}22;color:${best.color}">${best.name}</div>
+    </div>`;
+  }).join('');
+
+  // Leaderboard
+  document.getElementById('lbTable').innerHTML = `<tr><th>#</th><th>Version</th><th>1yr</th><th>6mo</th><th>Goals</th><th>Viral</th></tr>` +
+    sorted.map((v,i) => `<tr>
+      <td class="rank-num ${i===0?'rank-1':''}">${i+1}</td>
+      <td><span class="v-pill" style="background:${v.color}22;color:${v.color}">${v.name}</span></td>
+      <td style="color:${v.color};font-family:'DM Mono',monospace">${v.f12}%</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--muted)">${v.f6}%</td>
+      <td style="font-family:'DM Mono',monospace">${v.tg.toLocaleString()}</td>
+      <td class="${v.tv>200?'delta-pos':'delta-neg'}">+${v.tv}</td>
+    </tr>`).join('');
+
+  // Events
+  const allEvents = vrs.flatMap(v => (v.events||[]).map(e=>({...e,vname:v.name,vcolor:v.color}))).sort((a,b)=>a.w-b.w);
+  const eColors = {good:'#3ecf8e',warn:'#fbbf24',danger:'#f87171'};
+  document.getElementById('eventLog').innerHTML = allEvents.length
+    ? allEvents.slice(0,20).map(e=>`<div class="event-item">
+        <div class="event-week">W${e.w}</div>
+        <div class="event-dot" style="background:${eColors[e.type]||'#888'}"></div>
+        <div class="event-txt"><span style="color:${e.vcolor};font-size:10px;font-family:'DM Mono',monospace">${e.vname}</span> ${e.txt}</div>
+      </div>`).join('')
+    : '<div style="color:var(--muted2);font-size:12px;padding:20px 0;text-align:center;font-family:\'DM Mono\',monospace">clean run — no significant events</div>';
+
+  drawChart(curChartType);
+}
+
+// ── CHART ────────────────────────────────────────────────────────────────────
+function drawChart(type) {
+  if (!simResults) return;
+  curChartType = type;
+  const {versions:vrs, WEEKS} = simResults;
+  const w52 = Array.from({length:WEEKS+1},(_,i)=>i===0?'W0':'W'+i);
+  const wMid = Array.from({length:WEEKS},(_,i)=>'W'+(i+1));
+
+  let labels, datasets;
+  if (type==='retention') {
+    labels = w52;
+    datasets = vrs.map(v=>({label:v.name,data:v.ret,borderColor:v.color,backgroundColor:v.color+'18',borderWidth:2,pointRadius:0,tension:0.35,fill:true}));
+  } else if (type==='comeback') {
+    labels = wMid;
+    datasets = vrs.map(v=>({label:v.name,data:v.comeback,borderColor:v.color,backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.38}));
+  } else if (type==='goals') {
+    labels = wMid;
+    datasets = vrs.map(v=>({label:v.name,data:v.goals,borderColor:v.color,backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.38}));
+  } else if (type==='viral') {
+    labels = w52;
+    datasets = vrs.map(v=>({label:v.name,data:v.viral,borderColor:v.color,backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.38}));
+  } else if (type==='revenue') {
+    labels = w52;
+    datasets = vrs.map(v=>({label:v.name,data:v.cumStake,borderColor:v.color,backgroundColor:v.color+'18',borderWidth:2,pointRadius:0,tension:0.35,fill:true}));
+  } else if (type==='trust') {
+    labels = wMid;
+    datasets = vrs.filter(v=>v.trustArr).flatMap(v=>[
+      {label:v.name+' trust',data:v.trustArr,borderColor:v.color,backgroundColor:v.color+'18',borderWidth:2,pointRadius:0,tension:0.3,fill:true},
+      {label:v.name+' AI auth',data:v.aiAuthArr,borderColor:v.color,borderWidth:1,borderDash:[5,4],pointRadius:0,tension:0.3,fill:false,backgroundColor:'transparent'},
+    ]);
+    if (!datasets.length) {
+      datasets = [{label:'No AI versions',data:[],borderColor:'#888'}];
+    }
+  }
+
+  const canvas = document.getElementById('mainChart');
+  if (curChart) { curChart.destroy(); curChart=null; }
+  curChart = new Chart(canvas, {
+    type:'line', data:{labels,datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:{duration:400},
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,backgroundColor:'rgba(17,17,24,0.95)',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleFont:{family:'DM Mono',size:11},bodyFont:{family:'DM Sans',size:12},padding:10}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{maxTicksLimit:14,color:'#4a4a58',font:{family:'DM Mono',size:10}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4a4a58',font:{family:'DM Mono',size:10}},beginAtZero:type!=='retention'}
+      }
+    }
+  });
+}
+
+function switchChart(type, el) {
+  document.querySelectorAll('.chart-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  drawChart(type);
+}
+
+// ── PARAMS DISPLAY ──────────────────────────────────────────────────────────
+function renderParams() {
+  const p = globalParams;
+  function cls(v,lo,hi,inv){const pct=(v-lo)/(hi-lo);if(inv)return pct>0.65?'bad':pct>0.35?'warn':'good';return pct>0.65?'good':pct>0.35?'':'warn';}
+  const items = [
+    ['stake','$'+p.stake,''],['cycle',p.cycle+'d',''],
+    ['loss aversion',p.loss+'×',cls(p.loss,1,3,false)],
+    ['peer pressure',(p.peer*100).toFixed(0)+'%',cls(p.peer,0.05,0.45,false)],
+    ['difficulty',p.diff,p.diff==='hard'?'warn':'good'],
+    ['invite conv.',(p.invConv*100).toFixed(0)+'%',cls(p.invConv,0.1,0.55,false)],
+    ['WOM',(p.wom*100).toFixed(1)+'%/wk',''],
+    ['agent quality',(p.agQ*100).toFixed(0)+'%',cls(p.agQ,0.45,0.97,false)],
+    ['false neg.',(p.fneg*100).toFixed(0)+'%',cls(p.fneg,0.02,0.16,true)],
+    ['privacy',(p.privacy*100).toFixed(0)+'%',cls(p.privacy,0.05,0.28,true)],
+    ['trust recov.',(p.trustRec*100).toFixed(0)+'%',cls(p.trustRec,0.15,0.65,false)],
+    ['cliff thresh.',(p.cliffT*100).toFixed(0)+'%',cls(p.cliffT,0.25,0.55,true)],
+    ['drama rate',(p.dramaRate*100).toFixed(0)+'%',cls(p.dramaRate,0.03,0.18,true)],
+    ['crew adopt.',(p.crewAdopt*100).toFixed(0)+'%',cls(p.crewAdopt,0.25,0.75,false)],
+    ['lobby fill',(p.fill*100).toFixed(0)+'%',cls(p.fill,0.5,0.95,false)],
+    ['partial credit',p.partial,''],
+    ['platform fee',(p.fee*100).toFixed(0)+'%',''],
+    ['ramp speed',(p.rampSpeed*100).toFixed(1)+'%/wk',''],
+    ['cold start',(p.coldStart*100).toFixed(0)+'%',cls(p.coldStart,0.05,0.22,true)],
+    ['win referral',(p.winRef*100).toFixed(0)+'%',cls(p.winRef,0.05,0.30,false)],
+  ];
+  document.getElementById('paramsDisplay').innerHTML = items.map(x=>`<div class="param-chip"><div class="pc-label">${x[0]}</div><div class="pc-val ${x[2]}">${x[1]}</div></div>`).join('');
+}
+
+// ── INSIGHTS ─────────────────────────────────────────────────────────────────
+function renderInsights() {
+  if (!simResults) return;
+  const {versions:vrs, params:p} = simResults;
+  const sorted = [...vrs].sort((a,b)=>b.f12-a.f12);
+  const winner = sorted[0];
+  const last = sorted[sorted.length-1];
+
+  const gap = winner.f12 - (sorted[1]?.f12||0);
+  const aiVrs = vrs.filter(v=>v.trustArr);
+  const cliffCount = vrs.flatMap(v=>v.events||[]).filter(e=>e.txt.includes('cliff')).length;
+  const dramas = vrs.reduce((a,v)=>a+(v.dramaTotal||0),0);
+
+  const insights = [
+    {
+      tag:'winner analysis', tagColor:'#7c6af7',
+      head: winner.name + (gap>=8?' dominates this run':gap>=3?' edges out the competition':' barely wins'),
+      body: gap>=8
+        ? `A ${gap}pt gap over second place is significant. The parameters favored ${winner.type.replace('_',' ')} mechanics this run — ${winner.type.includes('ai')?`agent quality of ${Math.round(p.agQ*100)}% was high enough to deliver on the AI premise`:'social pressure and accountability mechanics worked as intended'}.`
+        : gap<3
+          ? `Only ${gap}pt separates first and second. This run is essentially a coin flip between ${winner.name} and ${sorted[1]?.name}. Run several more seeds to see which version is more consistently competitive.`
+          : `${winner.name} wins but it's close. The conditions were balanced — no single version had a dominant structural advantage this run.`
+    },
+    {
+      tag:'loss aversion', tagColor:'#fbbf24',
+      head: `Loss aversion ${p.loss}× — ${p.loss>2?'strong motivator':'moderate effect'}`,
+      body: p.loss>2.2
+        ? `High loss aversion (${p.loss}×) is boosting completion across every version. People really don't want to forfeit their stake. This is your most powerful retention lever — your stake/payout structure should be designed to maximize this feeling.`
+        : p.loss<1.5
+          ? `Low loss aversion (${p.loss}×) means the stake isn't feeling real enough. Users are treating it as optional. Consider higher stakes, clearer loss framing, or daily reminders of how much they stand to lose.`
+          : `Moderate loss aversion. The stake is working but not maximally. Test higher amounts or sharper daily payout feedback.`
+    },
+    {
+      tag: cliffCount>0?'trust cliff':'trust stable', tagColor: cliffCount>0?'#f87171':'#3ecf8e',
+      head: cliffCount===0?'AI trust held across all versions':`${cliffCount} trust cliff event${cliffCount>1?'s':''} this run`,
+      body: cliffCount===0
+        ? `No cascade churn events. Agent quality of ${Math.round(p.agQ*100)}% was sufficient to maintain trust. This is the ceiling scenario for AI versions — use this run to understand the best-case AI mechanics.`
+        : `Trust cliff events caused cascade churn. False negative rate of ${Math.round(p.fneg*100)}% (agent wrongly rejecting real work) is the primary driver. Below ${Math.round(p.cliffT*100)}% trust threshold, users lost faith in the system.`
+    },
+    {
+      tag:'viral dynamics', tagColor:'#22d3ee',
+      head: `WOM rate ${(p.wom*100).toFixed(1)}%/wk — ${p.wom>0.05?'strong':'weak'} organic growth`,
+      body: p.wom>0.05
+        ? `High word-of-mouth is compounding. Versions with higher AI authority and social graphs (V4, V5 types) benefit disproportionately because they have more sharing surfaces. The gap between version viral counts will widen over longer time horizons.`
+        : `Low WOM means your growth is almost entirely dependent on invite conversion (${Math.round(p.invConv*100)}%) and win referrals. Focus on making the win moment shareable — the leaderboard result, the payout receipt, the streak milestone.`
+    },
+    {
+      tag:'social drama', tagColor:'#f472b6',
+      head: dramas>0?`${dramas} drama-related churn events`:'No social drama this run',
+      body: dramas>50
+        ? `High drama churn is a real cost for social versions. Friend-group accountability + real money creates friction when someone fails. Consider a "rematch" mechanic or a grace period before stakes are deducted to reduce the finality of individual failures.`
+        : dramas>0
+          ? `Moderate drama churn. Manageable at this scale but worth monitoring — it tends to spike in Phase 3 when stakes have been running long enough that friend-group norms are established and violations feel personal.`
+          : `Drama rate rolled low or crew adoption is low. Social versions have their full upside without the friendship conflict tax this run.`
+    },
+    {
+      tag:'recommendation', tagColor:'#3ecf8e',
+      head: `Build ${winner.name} first`,
+      body: `Based on this parameter set, ${winner.name} gives the best 1-year outcome. But run 10+ seeds before committing — consistency across seeds matters more than winning one run. ${sorted.length>1?`${last.name} is the weakest version this run at ${last.f12}% retention.`:''} The parameters that matter most here: loss aversion (${p.loss}×) and ${p.agQ>0.7?'agent quality':'peer pressure'}.`
+    }
+  ];
+
+  document.getElementById('insightsPanel').innerHTML = insights.map(ins=>`
+    <div class="insight-card">
+      <div class="ic-tag" style="background:${ins.tagColor}22;color:${ins.tagColor}">${ins.tag}</div>
+      <div class="ic-head">${ins.head}</div>
+      <div class="ic-body">${ins.body}</div>
+    </div>
+  `).join('');
+}
+
+// ── VERSION LIST ─────────────────────────────────────────────────────────────
+function renderVersionList() {
+  document.getElementById('versionList').innerHTML = versions.map(v=>`
+    <div class="version-item ${activeVersionId===v.id?'active':''}" onclick="selectVersion('${v.id}')">
+      <div class="v-color" style="background:${v.color}"></div>
+      <div style="flex:1;min-width:0">
+        <div class="v-name">${v.name}</div>
+        <div class="v-sub">${v.type}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px">
+        <div onclick="event.stopPropagation();toggleVersion('${v.id}')" style="width:20px;height:20px;border-radius:50%;background:${v.enabled?v.color+'33':'rgba(255,255,255,0.05)'};border:1px solid ${v.enabled?v.color:'rgba(255,255,255,0.1)'};cursor:pointer;display:flex;align-items:center;justify-content:center">
+          ${v.enabled?`<div style="width:7px;height:7px;border-radius:50%;background:${v.color}"></div>`:''}
+        </div>
+        <div class="v-delete" onclick="event.stopPropagation();deleteVersion('${v.id}')">×</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectVersion(id) {
+  activeVersionId = id;
+  renderVersionList();
+  const v = versions.find(x=>x.id===id);
+  if (!v) return;
+  showTab('configure', document.querySelectorAll('.nav-item')[1]);
+  renderConfigPanel(v);
+}
+
+function toggleVersion(id) {
+  const v = versions.find(x=>x.id===id);
+  if (v) { v.enabled = !v.enabled; renderVersionList(); }
+}
+
+function deleteVersion(id) {
+  versions = versions.filter(v=>v.id!==id);
+  if (activeVersionId===id) activeVersionId=null;
+  renderVersionList();
+}
+
+function addVersion() {
+  const presetNames = Object.keys(PRESETS);
+  const name = 'Custom V' + (versions.length+1);
+  const colors = ['#a78bfa','#34d399','#60a5fa','#f9a8d4','#fcd34d'];
+  const basePreset = PRESETS['V2 Lobby'];
+  versions.push({
+    id:'v'+Date.now(),
+    name,
+    color: colors[versions.length%colors.length],
+    type:'custom',
+    desc:'Custom version',
+    params:{...basePreset.params},
+    enabled:true
+  });
+  renderVersionList();
+  selectVersion(versions[versions.length-1].id);
+  toast('New version added');
+}
+
+// ── CONFIG PANEL ─────────────────────────────────────────────────────────────
+function renderConfigPanel(v) {
+  const typeOptions = ['social','lobby','ai_cold','ramp','social_ai','custom'];
+  const colorOptions = ['#7c6af7','#3ecf8e','#f472b6','#fb923c','#22d3ee','#a78bfa','#34d399','#60a5fa','#fcd34d','#f87171'];
+
+  document.getElementById('configPanel').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <div style="width:36px;height:36px;border-radius:10px;background:${v.color};flex-shrink:0"></div>
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700">${v.name}</div>
+        <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:2px">${v.type} · ${v.desc}</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="field-group">
+        <div class="field-label">Name</div>
+        <input type="text" value="${v.name}" onchange="updateVersion('${v.id}','name',this.value)">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Type / preset behavior</div>
+        <select onchange="updateVersion('${v.id}','type',this.value)">
+          ${typeOptions.map(t=>`<option value="${t}" ${v.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Color</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${colorOptions.map(c=>`<div onclick="updateVersion('${v.id}','color','${c}');this.parentNode.querySelectorAll('div').forEach(d=>d.style.outline='none');this.style.outline='2px solid #fff'" style="width:24px;height:24px;border-radius:6px;background:${c};cursor:pointer;outline:${v.color===c?'2px solid #fff':'none'}"></div>`).join('')}
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Description</div>
+        <input type="text" value="${v.desc}" onchange="updateVersion('${v.id}','desc',this.value)">
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="section-title" style="font-size:14px;margin-bottom:14px">Behavioral parameters</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      ${[
+        ['baseChurn','Base weekly churn',0.005,0.12,0.001,'%',100],
+        ['baseComp','Goal completion rate',0.10,0.95,0.01,'%',100],
+        ['newU','New user rate/wk',0.005,0.15,0.001,'%',100],
+        ['comeback','Dormant comeback rate',0.05,0.90,0.01,'%',100],
+        ['winRef','Win referral multiplier',0.1,1.5,0.05,'×',1],
+        ['sessBase','Sessions per user/wk',1,10,0.1,'',1],
+        ['peerMult','Peer pressure multiplier',0,1,0.05,'×',1],
+        ['stakeMult','Stake motivation mult.',0.5,2.0,0.05,'×',1],
+      ].map(([key,label,min,max,step,unit,mult])=>`
+        <div class="field-group">
+          <div class="field-label">${label} <span id="fv-${v.id}-${key}">${(v.params[key]*(mult||1)).toFixed(step<0.01?3:step<0.1?2:1)}${unit}</span></div>
+          <input type="range" min="${min}" max="${max}" step="${step}" value="${v.params[key]}"
+            oninput="document.getElementById('fv-${v.id}-${key}').textContent=(this.value*(${mult||1})).toFixed(${step<0.01?3:step<0.1?2:1})+'${unit}';updateVersionParam('${v.id}','${key}',parseFloat(this.value))">
+        </div>
+      `).join('')}
+    </div>
+
+    <hr class="divider">
+    <div style="display:flex;gap:8px">
+      <button class="btn-sm" onclick="loadPreset('${v.id}')">Load preset</button>
+      <button class="btn-sm" onclick="runSim();showTab('results',document.querySelectorAll('.nav-item')[0])">Run & see results</button>
+    </div>
+  `;
+}
+
+function updateVersion(id, key, val) {
+  const v = versions.find(x=>x.id===id);
+  if (v) { v[key] = val; renderVersionList(); if(key==='name'||key==='color') renderConfigPanel(v); }
+}
+
+function updateVersionParam(id, key, val) {
+  const v = versions.find(x=>x.id===id);
+  if (v) v.params[key] = val;
+}
+
+function loadPreset() {
+  const presetName = prompt('Load preset:\n' + Object.keys(PRESETS).join('\n'));
+  if (presetName && PRESETS[presetName]) {
+    const v = versions.find(x=>x.id===activeVersionId);
+    if (v) {
+      const pr = PRESETS[presetName];
+      v.params = {...pr.params};
+      v.type = pr.type;
+      v.color = pr.color;
+      v.desc = pr.desc;
+      renderVersionList();
+      renderConfigPanel(v);
+      toast('Preset loaded: ' + presetName);
+    }
+  }
+}
+
+// ── SAVE / LOAD ──────────────────────────────────────────────────────────────
+function saveSim() {
+  if (!simResults) { toast('Run simulation first'); return; }
+  const sorted = [...simResults.versions].sort((a,b)=>b.f12-a.f12);
+  const entry = {
+    id: Date.now(),
+    ts: new Date().toLocaleString(),
+    seed: curSeed,
+    N: simResults.N,
+    WEEKS: simResults.WEEKS,
+    winner: sorted[0].name,
+    winnerColor: sorted[0].color,
+    winnerRetention: sorted[0].f12,
+    versionNames: simResults.versions.map(v=>v.name),
+    retentions: simResults.versions.map(v=>v.f12),
+    colors: simResults.versions.map(v=>v.color),
+  };
+  savedSims.unshift(entry);
+  if (savedSims.length>20) savedSims = savedSims.slice(0,20);
+  localStorage.setItem('simul_saved', JSON.stringify(savedSims));
+  loadSaved();
+  toast('Simulation saved');
+}
+
+function loadSaved() {
+  savedSims = JSON.parse(localStorage.getItem('simul_saved') || '[]');
+  const el = document.getElementById('savedList');
+  if (!savedSims.length) {
+    el.innerHTML = `<div class="empty-state"><div class="es-icon">◎</div><div class="es-title">No saved runs yet</div><div class="es-sub">After running a simulation,<br>click "Save run" to keep it</div></div>`;
+    return;
+  }
+  el.innerHTML = savedSims.map(s=>`
+    <div class="saved-card">
+      <div style="width:40px;height:40px;border-radius:10px;background:${s.winnerColor}22;border:1px solid ${s.winnerColor}44;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <div style="width:12px;height:12px;border-radius:50%;background:${s.winnerColor}"></div>
+      </div>
+      <div style="flex:1">
+        <div class="sc-title">Seed #${s.seed}</div>
+        <div class="sc-sub">${s.ts} · ${s.N} users · ${s.WEEKS}wk</div>
+        <div class="sc-winner">
+          ${s.versionNames.map((n,i)=>`<span class="sc-badge" style="background:${s.colors[i]}22;color:${s.colors[i]};margin-right:4px">${n} ${s.retentions[i]}%</span>`).join('')}
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:13px;font-weight:600;color:${s.winnerColor}">${s.winner}</div>
+        <div style="font-size:10px;color:var(--muted);font-family:'DM Mono',monospace">wins · ${s.winnerRetention}%</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function rerollParams() {
+  curSeed = Math.floor(Math.random()*9999999);
+  globalParams = rollGlobalParams(curSeed);
+  toast('New seed: ' + curSeed);
+}
+
+function exportResults() {
+  if (!simResults) { toast('Run simulation first'); return; }
+  const {versions:vrs} = simResults;
+  const headers = ['version','type','1yr_retention','6mo_retention','3mo_retention','total_goals','viral_users','stake_volume','total_returns'];
+  const rows = vrs.map(v=>[v.name,v.type,v.f12,v.f6,v.f3,v.tg,v.tv,v.ts,v.tr].join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `simul_seed${curSeed}.csv`;
+  a.click();
+  toast('CSV exported');
+}
+
+function showTab(id, navEl) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  const titles = {results:'Results',configure:'Configure',insights:'Insights',saved:'Saved runs'};
+  document.getElementById('mainTitle').textContent = titles[id]||id;
+  if (id==='configure' && activeVersionId) {
+    const v = versions.find(x=>x.id===activeVersionId);
+    if (v) renderConfigPanel(v);
+  }
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+init();
+</script>
+</body>
+</html>
